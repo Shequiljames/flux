@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLUX — AI Content Multiplier</title>
+<style>
+  :root {
+    --bg:       #0b0b10;
+    --surface:  #13131a;
+    --card:     #1a1a24;
+    --border:   #2a2a38;
+    --border2:  #363648;
+    --p1:       #8b5cf6;
+    --p2:       #ec4899;
+    --p-dim:    #8b5cf618;
+    --text:     #f0f0f6;
+    --muted:    #6b6b85;
+    --green:    #22c55e;
+    --radius:   12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Gradient border top ── */
+  body::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, var(--p1), var(--p2));
+    flex-shrink: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: white;
+  }
+
+  .logo-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-tag {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 4px;
+    -webkit-text-fill-color: var(--muted);
+  }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .header-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #16201a;
+    border: 1px solid #1e3a28;
+    font-size: 12px;
+    color: var(--green);
+  }
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .usage-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: default;
+  }
+
+  .usage-pill.warning { border-color: #f59e0b44; color: #f59e0b; }
+  .usage-pill.empty   { border-color: #ef444444; color: #ef4444; }
+  .usage-pill.pro     { border-color: #8b5cf644; color: var(--p1); background: var(--p-dim); }
+
+  .btn-upgrade {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: none;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-upgrade:hover { opacity: 0.88; }
+
+  /* ── Upgrade modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #00000099;
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 36px 32px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    animation: modal-in 0.2s ease-out;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-icon { font-size: 40px; margin-bottom: 14px; }
+  .modal h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.3px; }
+  .modal h2 span {
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .modal p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+
+  .modal-features {
+    text-align: left;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .modal-price {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .modal-price-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  .modal-btn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    margin-bottom: 10px;
+    transition: opacity 0.15s;
+  }
+
+  .modal-btn:hover { opacity: 0.88; }
+  .modal-dismiss { font-size: 13px; color: var(--muted); cursor: pointer; }
+  .modal-dismiss:hover { color: var(--text); }
+
+  /* ── Token input ── */
+  .token-row {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .token-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    font-family: 'SF Mono', monospace;
+  }
+
+  .token-input::placeholder { color: var(--muted); }
+  .token-input:focus { border-color: var(--p1); }
+
+  .btn-activate {
+    padding: 7px 14px;
+    background: var(--p-dim);
+    border: 1px solid var(--p1);
+    border-radius: 8px;
+    color: var(--p1);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn-activate:hover { background: #8b5cf630; }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 52px 40px 40px;
+  }
+
+  .hero h1 {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 0 40px 40px;
+    flex: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ── Input panel ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .char-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  textarea#content {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 20px;
+    resize: none;
+    min-height: 260px;
+    font-family: inherit;
+  }
+
+  textarea#content::placeholder { color: var(--muted); }
+
+  /* ── Format toggles ── */
+  .formats {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fmt-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: none;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .fmt-toggle:hover { border-color: var(--p1); color: var(--text); }
+
+  .fmt-toggle.active {
+    background: var(--p-dim);
+    border-color: var(--p1);
+    color: var(--p1);
+  }
+
+  .fmt-toggle input { display: none; }
+
+  /* ── Generate button ── */
+  .btn-generate {
+    margin: 0 20px 20px;
+    padding: 14px;
+    border: none;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s, transform 0.15s;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-generate:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Output panel ── */
+  .output-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 500px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .tab:hover { color: var(--text); }
+
+  .tab.active {
+    color: var(--p1);
+    border-bottom-color: var(--p1);
+  }
+
+  .tab .badge {
+    background: var(--p-dim);
+    color: var(--p1);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+
+  /* ── Output content ── */
+  .tab-content {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .tab-content.active { display: flex; }
+
+  .output-text {
+    flex: 1;
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text);
+    white-space: pre-wrap;
+    overflow-y: auto;
+    min-height: 200px;
+  }
+
+  .output-text::-webkit-scrollbar { width: 4px; }
+  .output-text::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .output-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .output-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .btn-copy {
+    padding: 7px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-copy:hover { background: var(--card); border-color: var(--p1); color: var(--p1); }
+  .btn-copy.copied { background: #16201a; border-color: var(--green); color: var(--green); }
+
+  /* ── Empty / loading states ── */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    padding: 40px;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .empty-icon { font-size: 36px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; max-width: 260px; line-height: 1.6; }
+
+  .loading-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--border2);
+    border-top-color: var(--p1);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-state p { font-size: 14px; }
+
+  /* ── Tips row ── */
+  .tips {
+    display: flex;
+    gap: 12px;
+    padding: 0 40px 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .tip {
+    flex: 1;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .tip strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 800px) {
+    header { padding: 16px 20px; }
+    .hero { padding: 32px 20px 24px; }
+    .hero h1 { font-size: 28px; }
+    .main { grid-template-columns: 1fr; padding: 0 20px 32px; }
+    .tips { padding: 0 20px 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    <span class="logo-name">FLUX</span>
+    <span class="logo-tag">AI Content Multiplier</span>
+  </div>
+  <div class="header-right">
+    <div class="header-badge">
+      <div class="badge-dot"></div>
+      <span>Claude Powered</span>
+    </div>
+    <div class="usage-pill" id="usagePill">⚡ 5 left</div>
+    <a href="/subscribe" class="btn-upgrade" id="upgradeBtn" style="display:none">✦ Go Pro</a>
+  </div>
+</header>
+
+<!-- Upgrade modal -->
+<div class="modal-overlay" id="upgradeModal">
+  <div class="modal">
+    <div class="modal-icon">⚡</div>
+    <h2>Upgrade to <span>FLUX Pro</span></h2>
+    <p>You've used all your free generations for today. Upgrade for unlimited access.</p>
+    <div class="modal-features">
+      ✅ &nbsp;Unlimited generations<br>
+      ✅ &nbsp;All 4 output formats<br>
+      ✅ &nbsp;Priority processing<br>
+      ✅ &nbsp;Cancel anytime
+    </div>
+    <div class="modal-price">$9<span style="-webkit-text-fill-color:var(--muted);background:none;font-size:16px;font-weight:400">/month</span></div>
+    <div class="modal-price-sub">That's less than one coffee a week.</div>
+    <a href="/subscribe" class="modal-btn">Upgrade Now →</a>
+    <div class="modal-dismiss" onclick="closeModal()">Maybe later</div>
+  </div>
+</div>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>One idea.<br><span>Four platforms.</span> Zero effort.</h1>
+  <p>Paste any content — blog post, meeting notes, idea — and get a Twitter thread, LinkedIn post, email newsletter, and TL;DR instantly.</p>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Input panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Your Content</span>
+      <span class="char-count" id="charCount">0 chars</span>
+    </div>
+
+    <textarea id="content"
+      placeholder="Paste your blog post, meeting notes, idea, transcript, or any text here...
+
+The more detail you give, the better the output."></textarea>
+
+    <div class="formats">
+      <label class="fmt-toggle active" data-fmt="twitter">
+        <input type="checkbox" value="twitter" checked> 𝕏 Twitter Thread
+      </label>
+      <label class="fmt-toggle active" data-fmt="linkedin">
+        <input type="checkbox" value="linkedin" checked> 💼 LinkedIn Post
+      </label>
+      <label class="fmt-toggle active" data-fmt="email">
+        <input type="checkbox" value="email" checked> ✉️ Email Newsletter
+      </label>
+      <label class="fmt-toggle active" data-fmt="tldr">
+        <input type="checkbox" value="tldr" checked> ⚡ TL;DR
+      </label>
+    </div>
+
+    <div class="token-row" id="tokenRow" style="display:none">
+      <input class="token-input" id="tokenInput" placeholder="Have a Pro token? Paste it here (flx_...)" />
+      <button class="btn-activate" onclick="activateToken()">Activate</button>
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generate()">
+      <span id="btnText">✨ Multiply Content</span>
+    </button>
+  </div>
+
+  <!-- Output panel -->
+  <div class="output-panel" id="outputPanel">
+
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="twitter" onclick="switchTab('twitter')">𝕏 Thread</div>
+      <div class="tab" data-tab="linkedin" onclick="switchTab('linkedin')">💼 LinkedIn</div>
+      <div class="tab" data-tab="email" onclick="switchTab('email')">✉️ Email</div>
+      <div class="tab" data-tab="tldr" onclick="switchTab('tldr')">⚡ TL;DR</div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">✦</div>
+      <p>Your multiplied content will appear here — ready to copy and post.</p>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loadingState" class="loading-state" style="display:none">
+      <div class="spinner"></div>
+      <p id="loadingMsg">Generating your content...</p>
+    </div>
+
+    <!-- Output tabs -->
+    <div class="tab-content active" id="tab-twitter" style="display:none">
+      <div class="output-text" id="out-twitter"></div>
+      <div class="output-footer">
+        <span class="output-meta" id="meta-twitter"></span>
+        <button class="btn-copy" onclick="copy('twitter')">📋 Copy Thread</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-linkedin" style="display:none">
+      <div class="output-text" id="out-linkedin"></div>
+      <div class="output-footer">
+        <span class="output-meta" id="meta-linkedin"></span>
+        <button class="btn-copy" onclick="copy('linkedin')">📋 Copy Post</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-email" style="display:none">
+      <div class="output-text" id="out-email"></div>
+      <div class="output-footer">
+        <span class="output-meta" id="meta-email"></span>
+        <button class="btn-copy" onclick="copy('email')">📋 Copy Email</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-tldr" style="display:none">
+      <div class="output-text" id="out-tldr"></div>
+      <div class="output-footer">
+        <span class="output-meta" id="meta-tldr"></span>
+        <button class="btn-copy" onclick="copy('tldr')">📋 Copy Summary</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Tips -->
+<div class="tips">
+  <div class="tip"><strong>📝 Blog posts</strong>Paste your full post for the best threads and LinkedIn repurposing.</div>
+  <div class="tip"><strong>🎙️ Transcripts</strong>Drop in meeting or podcast transcripts — FLUX finds the key ideas.</div>
+  <div class="tip"><strong>💡 Raw ideas</strong>Even rough notes work. The messier the input, the more value FLUX adds.</div>
+  <div class="tip"><strong>✉️ Newsletters</strong>Turn your newsletter into a week of social posts in one click.</div>
+</div>
+
+<script>
+const results = {};
+let activeTab   = 'twitter';
+let hasResults  = false;
+let isPro       = false;
+let remaining   = 5;
+
+// ── Init: check status + restore token ──
+async function init() {
+  const token = localStorage.getItem('flux_pro_token') || '';
+  if (token) {
+    document.getElementById('tokenInput').value = token;
+    document.getElementById('tokenRow').style.display = 'flex';
+  }
+
+  try {
+    const headers = token ? { 'X-Flux-Token': token } : {};
+    const res  = await fetch('/health', { headers });
+    const data = await res.json();
+    isPro      = data.is_pro;
+    remaining  = data.remaining;
+    updateUsagePill();
+  } catch (_) {}
+}
+
+function updateUsagePill() {
+  const pill    = document.getElementById('usagePill');
+  const upBtn   = document.getElementById('upgradeBtn');
+  const tokenRow = document.getElementById('tokenRow');
+
+  if (isPro) {
+    pill.textContent  = '✦ Pro — Unlimited';
+    pill.className    = 'usage-pill pro';
+    upBtn.style.display = 'none';
+    tokenRow.style.display = 'none';
+  } else if (remaining === 0) {
+    pill.textContent  = '0 left today';
+    pill.className    = 'usage-pill empty';
+    upBtn.style.display = 'flex';
+    tokenRow.style.display = 'flex';
+  } else if (remaining <= 2) {
+    pill.textContent  = `⚡ ${remaining} left`;
+    pill.className    = 'usage-pill warning';
+    upBtn.style.display = 'flex';
+    tokenRow.style.display = 'flex';
+  } else {
+    pill.textContent  = `⚡ ${remaining} left`;
+    pill.className    = 'usage-pill';
+    upBtn.style.display = 'none';
+  }
+}
+
+// ── Activate Pro token ──
+function activateToken() {
+  const token = document.getElementById('tokenInput').value.trim();
+  if (!token.startsWith('flx_')) {
+    flash('Token should start with flx_');
+    return;
+  }
+  localStorage.setItem('flux_pro_token', token);
+  init();
+  flash('Token saved — reloading...');
+  setTimeout(() => location.reload(), 1000);
+}
+
+// ── Modal ──
+function openModal()  { document.getElementById('upgradeModal').classList.add('open'); }
+function closeModal() { document.getElementById('upgradeModal').classList.remove('open'); }
+document.getElementById('upgradeModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── Char counter ──
+document.getElementById('content').addEventListener('input', function() {
+  const len = this.value.length;
+  const el  = document.getElementById('charCount');
+  el.textContent = len.toLocaleString() + ' chars';
+  el.style.color = len > 4000 ? '#f59e0b' : '';
+});
+
+// ── Format toggles ──
+document.querySelectorAll('.fmt-toggle').forEach(label => {
+  label.addEventListener('click', function() {
+    const cb = this.querySelector('input');
+    cb.checked = !cb.checked;
+    this.classList.toggle('active', cb.checked);
+  });
+});
+
+function getFormats() {
+  return [...document.querySelectorAll('.fmt-toggle.active')].map(el => el.dataset.fmt);
+}
+
+// ── Switch tab ──
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === name));
+  if (!hasResults) return;
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.style.display = 'none';
+    c.classList.remove('active');
+  });
+  const el = document.getElementById('tab-' + name);
+  if (el && results[name]) {
+    el.style.display = 'flex';
+    el.classList.add('active');
+  }
+}
+
+// ── Generate ──
+async function generate() {
+  const content = document.getElementById('content').value.trim();
+  const formats = getFormats();
+
+  if (!content) { flash('Paste some content first'); return; }
+  if (!formats.length) { flash('Select at least one format'); return; }
+
+  const token = localStorage.getItem('flux_pro_token') || '';
+  const btn   = document.getElementById('generateBtn');
+  const btnTxt = document.getElementById('btnText');
+
+  btn.disabled    = true;
+  btnTxt.textContent = '⏳ Generating...';
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'flex';
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.style.display = 'none'; c.classList.remove('active');
+  });
+
+  const msgs = ['Analyzing your content...','Writing the thread...','Crafting the post...','Drafting the email...','Almost done...'];
+  let mi = 0;
+  const loadingEl  = document.getElementById('loadingMsg');
+  const interval   = setInterval(() => { mi = (mi+1)%msgs.length; loadingEl.textContent = msgs[mi]; }, 1800);
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['X-Flux-Token'] = token;
+
+    const res  = await fetch('/repurpose', { method: 'POST', headers, body: JSON.stringify({ content, formats }) });
+    const data = await res.json();
+    clearInterval(interval);
+
+    if (res.status === 429 || data.error === 'limit_reached') {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('emptyState').style.display   = 'flex';
+      openModal();
+    } else if (data.error) {
+      showError(data.error);
+    } else {
+      remaining = data.remaining ?? remaining;
+      isPro     = data.is_pro   ?? isPro;
+      updateUsagePill();
+      showResults(data.results, formats);
+    }
+  } catch (err) {
+    clearInterval(interval);
+    showError('Could not reach FLUX. Is it running?');
+  }
+
+  btn.disabled       = false;
+  btnTxt.textContent = '✨ Multiply Content';
+}
+
+// ── Show results ──
+function showResults(data, formats) {
+  hasResults = true;
+  document.getElementById('loadingState').style.display = 'none';
+  Object.assign(results, data);
+
+  formats.forEach(fmt => {
+    if (!data[fmt]) return;
+    const text = data[fmt];
+    document.getElementById('out-' + fmt).textContent = text;
+    let meta = '';
+    if (fmt === 'twitter')      meta = text.split('\n\n').filter(t => t.trim()).length + ' tweets';
+    else if (fmt === 'tldr')    meta = '3 key points';
+    else                        meta = text.split(/\s+/).length + ' words';
+    document.getElementById('meta-' + fmt).textContent = meta;
+  });
+
+  const firstTab = formats[0];
+  switchTab(firstTab);
+  document.getElementById('tab-' + firstTab).style.display = 'flex';
+  document.getElementById('tab-' + firstTab).classList.add('active');
+
+  formats.forEach(fmt => {
+    const tab = document.querySelector(`.tab[data-tab="${fmt}"]`);
+    if (tab && !tab.querySelector('.badge')) {
+      const b = document.createElement('span');
+      b.className = 'badge'; b.textContent = '✓';
+      tab.appendChild(b);
+    }
+  });
+}
+
+// ── Copy ──
+async function copy(fmt) {
+  if (!results[fmt]) return;
+  await navigator.clipboard.writeText(results[fmt]);
+  const btn  = document.querySelector(`#tab-${fmt} .btn-copy`);
+  const orig = btn.textContent;
+  btn.textContent = '✅ Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+}
+
+function showError(msg) {
+  document.getElementById('loadingState').style.display = 'none';
+  const empty = document.getElementById('emptyState');
+  empty.style.display = 'flex';
+  empty.innerHTML = `<div class="empty-icon">⚠️</div><p>${msg}</p>`;
+}
+
+function flash(msg) {
+  const orig = document.getElementById('btnText').textContent;
+  document.getElementById('btnText').textContent = msg;
+  setTimeout(() => { document.getElementById('btnText').textContent = orig; }, 2000);
+}
+
+document.getElementById('content').addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') generate();
+});
+
+init();
+</script>
+</body>
+</html>

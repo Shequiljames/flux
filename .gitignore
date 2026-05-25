@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.env
+usage.json
+paid_tokens.json
+*.log
+.DS_Store

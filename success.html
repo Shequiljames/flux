@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FLUX — Welcome to Pro</title>
+<style>
+  :root { --p1: #8b5cf6; --p2: #ec4899; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0b10;
+    color: #f0f0f6;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    background: #13131a;
+    border: 1px solid #2a2a38;
+    border-radius: 16px;
+    padding: 48px 40px;
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+  }
+  .icon { font-size: 52px; margin-bottom: 20px; }
+  h1 { font-size: 26px; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.5px; }
+  h1 span {
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .sub { color: #6b6b85; font-size: 15px; margin-bottom: 32px; line-height: 1.6; }
+  .token-label { font-size: 12px; color: #6b6b85; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .token-box {
+    background: #0b0b10;
+    border: 1px solid #363648;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    color: var(--p1);
+    word-break: break-all;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .token-box:hover { border-color: var(--p1); }
+  .copy-hint { font-size: 12px; color: #6b6b85; margin-bottom: 28px; }
+  .copy-hint.copied { color: #22c55e; }
+  .btn {
+    display: inline-block;
+    padding: 13px 32px;
+    background: linear-gradient(135deg, var(--p1), var(--p2));
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    transition: opacity 0.2s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .note { font-size: 12px; color: #6b6b85; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">🎉</div>
+  <h1>Welcome to <span>FLUX Pro</span></h1>
+  <p class="sub">Your payment was successful. Copy your Pro token below and paste it into FLUX to unlock unlimited generations.</p>
+
+  <div class="token-label">Your Pro Token</div>
+  <div class="token-box" id="tokenBox" onclick="copyToken()">Loading...</div>
+  <div class="copy-hint" id="copyHint">Click token to copy</div>
+
+  <a href="/" class="btn">Open FLUX →</a>
+  <p class="note">Save this token somewhere safe. You'll need it if you clear your browser.</p>
+</div>
+
+<script>
+  // Token is injected via header or URL param
+  function getToken() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('token') || document.cookie.match(/flux_token=([^;]+)/)?.[1] || '';
+  }
+
+  const token = getToken();
+  if (token) {
+    document.getElementById('tokenBox').textContent = token;
+    localStorage.setItem('flux_pro_token', token);
+  } else {
+    // Try to get from meta header set by server
+    document.getElementById('tokenBox').textContent = 'Check your email for your token.';
+  }
+
+  async function copyToken() {
+    const t = document.getElementById('tokenBox').textContent;
+    await navigator.clipboard.writeText(t);
+    const hint = document.getElementById('copyHint');
+    hint.textContent = '✅ Copied to clipboard!';
+    hint.classList.add('copied');
+    setTimeout(() => {
+      hint.textContent = 'Click token to copy';
+      hint.classList.remove('copied');
+    }, 2500);
+  }
+</script>
+</body>
+</html>
